@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tagesplaner</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d0d10;
+  --surface:#17171c;
+  --surface-2:#1f1f26;
+  --border:#2c2c34;
+  --border-light:#3a3a44;
+  --text:#ECEBE6;
+  --text-dim:#9a9aa4;
+  --text-faint:#5a5a64;
+  --accent:#6E8BFF;
+  --accent-soft:#1a2347;
+  --termin:#FFB845;
+  --termin-soft:#2e2410;
+  --todo:#8B7CFF;
+  --todo-soft:#211c3d;
+  --gb:#4ECDC4;
+  --gb-soft:#0e2c2a;
+  --done:#4ADE80;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-text-size-adjust:100%;}
+.app{max-width:480px;margin:0 auto;padding:14px;}
+
+.topbar{margin-bottom:16px;}
+.topbar h1{font-size:21px;font-weight:700;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px;}
+.topbar h1 i{color:var(--accent);font-size:22px;}
+
+.nav{display:flex;gap:5px;margin-bottom:18px;position:sticky;top:0;background:var(--bg);padding:10px 0 8px;z-index:10;}
+.nav button{flex:1;padding:10px 2px;font-size:10px;font-weight:600;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s;}
+.nav button i{font-size:18px;}
+.nav button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+.view{display:none;}
+.view.active{display:block;}
+
+.date-nav{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.date-nav button{padding:8px 12px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:16px;display:flex;align-items:center;}
+.date-label{flex:1;text-align:center;font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+.today-pill{font-size:10px;color:var(--text-dim);padding:6px 11px;border-radius:20px;}
+
+.summary{display:flex;gap:8px;margin-bottom:16px;}
+.summary-card{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:11px 6px;text-align:center;}
+.summary-num{font-size:22px;font-weight:700;line-height:1;}
+.summary-label{font-size:10px;color:var(--text-dim);margin-top:5px;text-transform:uppercase;letter-spacing:.05em;}
+.s-termin .summary-num{color:var(--termin);}
+.s-todo .summary-num{color:var(--todo);}
+.s-gb .summary-num{color:var(--gb);}
+
+.section-title{font-size:11px;font-weight:700;color:var(--text-faint);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:6px;}
+.section-title i{font-size:13px;}
+
+.item-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:12px 13px;margin-bottom:7px;display:flex;align-items:center;gap:11px;border-left-width:3px;}
+.item-card.t-termin{border-left-color:var(--termin);}
+.item-card.t-todo{border-left-color:var(--todo);}
+.item-card.t-geburtstag{border-left-color:var(--gb);}
+.item-card.done{opacity:.55;}
+.item-card.done .item-text{text-decoration:line-through;color:var(--text-faint);}
+.check{width:25px;height:25px;border-radius:50%;border:2px solid var(--border-light);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s;}
+.item-card.done .check{background:var(--done);border-color:var(--done);color:#0d0d10;}
+.item-text{flex:1;font-size:14px;color:var(--text);line-height:1.4;font-weight:500;}
+.item-meta{display:flex;align-items:center;gap:5px;font-size:12px;margin-top:3px;font-weight:500;}
+.item-meta.m-termin{color:var(--termin);}
+.item-meta.m-todo{color:var(--todo);}
+.item-meta.m-geburtstag{color:var(--gb);}
+.item-meta i{font-size:13px;}
+.item-actions{display:flex;gap:1px;flex-shrink:0;}
+.icon-btn{cursor:pointer;font-size:17px;padding:7px;line-height:1;color:var(--text-faint);border-radius:8px;display:flex;}
+.icon-btn:active{background:var(--surface-2);}
+.icon-edit:active{color:var(--accent);}
+.icon-del:active{color:#FF6B6B;}
+.empty{font-size:13px;color:var(--text-faint);padding:14px 0;text-align:center;}
+
+.form-group{margin-bottom:11px;}
+.form-group label{font-size:11px;color:var(--text-dim);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;}
+.form-group input{width:100%;font-size:16px;padding:12px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;}
+.form-group input:focus{outline:none;border-color:var(--accent);}
+.form-group input::placeholder{color:var(--text-faint);}
+.form-row{display:flex;gap:8px;}
+.form-row .form-group{flex:1;min-width:0;}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:15px;margin-bottom:13px;border-top-width:3px;}
+.form-card.fc-termin{border-top-color:var(--termin);}
+.form-card.fc-todo{border-top-color:var(--todo);}
+.form-card.fc-gb{border-top-color:var(--gb);}
+.form-card-title{font-size:13px;font-weight:700;margin-bottom:13px;display:flex;align-items:center;gap:7px;}
+.fc-termin .form-card-title{color:var(--termin);}
+.fc-todo .form-card-title{color:var(--todo);}
+.fc-gb .form-card-title{color:var(--gb);}
+.save-btn{width:100%;padding:13px;border-radius:11px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:7px;}
+.save-btn:active{opacity:.85;}
+.save-btn i{font-size:17px;}
+.cancel-btn{width:100%;padding:12px;border-radius:11px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;font-size:13px;font-family:inherit;margin-top:4px;}
+
+.week-day{margin-bottom:14px;}
+.week-day-header{font-size:13px;font-weight:700;color:var(--text);margin-bottom:7px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.week-day-header.today-h{color:var(--accent);}
+.week-count{font-size:11px;color:var(--text-faint);font-weight:500;}
+
+.month-nav{display:flex;align-items:center;gap:8px;margin-bottom:16px;}
+.month-label{flex:1;text-align:center;font-size:16px;font-weight:700;}
+.month-nav button{padding:8px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:16px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:18px;}
+.cal-header{text-align:center;font-size:10px;color:var(--text-faint);padding:5px 0;font-weight:700;}
+.cal-day{text-align:center;padding:9px 2px;border-radius:10px;font-size:13px;cursor:pointer;color:var(--text-dim);min-height:38px;border:1px solid transparent;}
+.cal-day:active{background:var(--surface-2);}
+.cal-day.has-items{color:var(--text);font-weight:600;background:var(--surface);}
+.cal-day.is-today{background:var(--accent-soft);color:var(--accent);font-weight:700;border-color:var(--accent);}
+.cal-day.selected{background:var(--surface-2);color:var(--text);border-color:var(--border-light);}
+.cal-day.other-month{color:var(--text-faint);opacity:.5;}
+.dots{display:flex;gap:2px;justify-content:center;margin-top:3px;}
+.dot{width:4px;height:4px;border-radius:50%;}
+.dot-termin{background:var(--termin);}
+.dot-todo{background:var(--todo);}
+.dot-geburtstag{background:var(--gb);}
+
+.ai-output{background:var(--surface);border-radius:13px;padding:15px;font-size:13px;color:var(--text-dim);line-height:1.7;min-height:54px;margin-bottom:12px;white-space:pre-wrap;border:1px solid var(--border);}
+.ai-btn{width:100%;padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:14px;font-weight:600;margin-top:9px;font-family:inherit;display:flex;align-items:center;gap:10px;}
+.ai-btn:active{background:var(--surface-2);}
+.ai-btn i{font-size:19px;color:var(--accent);}
+.ai-btn.loading{opacity:.4;pointer-events:none;}
+
+.edit-banner{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;padding:10px 13px;border-radius:11px;margin-bottom:14px;text-align:center;display:flex;align-items:center;justify-content:center;gap:7px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="topbar">
+  <h1><i class="ti ti-calendar-bolt"></i> Tagesplaner</h1>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showView('heute')"><i class="ti ti-sun"></i>Heute</button>
+  <button onclick="showView('woche')"><i class="ti ti-calendar-week"></i>Woche</button>
+  <button onclick="showView('monat')"><i class="ti ti-calendar-month"></i>Monat</button>
+  <button onclick="showView('neu')"><i class="ti ti-plus"></i>Neu</button>
+  <button onclick="showView('ai')"><i class="ti ti-sparkles"></i>KI</button>
+</div>
+
+<div id="view-heute" class="view active">
+  <div class="date-nav">
+    <button onclick="changeDay(-1)"><i class="ti ti-chevron-left"></i></button>
+    <div class="date-label" id="heute-label"></div>
+    <button onclick="changeDay(1)"><i class="ti ti-chevron-right"></i></button>
+    <button class="today-pill" onclick="goToday()">Heute</button>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div id="heute-content"></div>
+</div>
+
+<div id="view-woche" class="view">
+  <div id="woche-content"></div>
+</div>
+
+<div id="view-monat" class="view">
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)"><i class="ti ti-chevron-left"></i></button>
+    <div class="month-label" id="month-label"></div>
+    <button onclick="changeMonth(1)"><i class="ti ti-chevron-right"></i></button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div id="month-detail"></div>
+</div>
+
+<div id="view-neu" class="view">
+  <div id="edit-banner-wrap"></div>
+
+  <div class="form-card fc-termin" id="form-termin">
+    <div class="form-card-title" id="form-termin-title"><i class="ti ti-clock-hour-4"></i> Termin</div>
+    <div class="form-group"><label>Bezeichnung</label><input type="text" id="new-termin-text" placeholder="z.B. Treffen im Restaurant"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Datum</label><input type="date" id="new-termin-date"></div>
+      <div class="form-group"><label>Uhrzeit</label><input type="time" id="new-termin-time"></div>
+    </div>
+    <button class="save-btn" onclick="saveItem('termin')"><i class="ti ti-check"></i> Speichern</button>
+  </div>
+
+  <div class="form-card fc-todo" id="form-todo-wrap">
+    <div class="form-card-title"><i class="ti ti-checkbox"></i> Todo</div>
+    <div class="form-group"><label>Aufgabe</label><input type="text" id="new-todo-text" placeholder="z.B. Arzt anrufen"></div>
+    <div class="form-group"><label>Datum</label><input type="date" id="new-todo-date"></div>
+    <button class="save-btn" onclick="saveItem('todo')"><i class="ti ti-check"></i> Speichern</button>
+  </div>
+
+  <div class="form-card fc-gb" id="form-gb-wrap">
+    <div class="form-card-title"><i class="ti ti-cake"></i> Geburtstag</div>
+    <div class="form-group"><label>Name</label><input type="text" id="new-gb-name" placeholder="z.B. Mama"></div>
+    <div class="form-group"><label>Datum</label><input type="date" id="new-gb-date"></div>
+    <button class="save-btn" onclick="saveItem('geburtstag')"><i class="ti ti-check"></i> Speichern</button>
+  </div>
+
+  <button class="cancel-btn" id="cancel-edit-btn" onclick="cancelEdit()" style="display:none">Bearbeitung abbrechen</button>
+</div>
+
+<div id="view-ai" class="view">
+  <div class="section-title"><i class="ti ti-sparkles"></i> KI-Assistent</div>
+  <div class="ai-output" id="ai-output">Tippe auf eine Schaltfläche um loszulegen.</div>
+  <button class="ai-btn" onclick="askAI('briefing')" id="btn-briefing"><i class="ti ti-sun-high"></i> Tagesbriefing</button>
+  <button class="ai-btn" onclick="askAI('prio')" id="btn-prio"><i class="ti ti-list-check"></i> Todos priorisieren</button>
+  <button class="ai-btn" onclick="askAI('woche')" id="btn-woche"><i class="ti ti-calendar-stats"></i> Wochenvorschau</button>
+</div>
+
+</div>
+
+<script>
+const DAYS=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONTHS_LONG=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const DAYS_SHORT=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const ICONS={termin:'ti-clock-hour-4',todo:'ti-checkbox',geburtstag:'ti-cake'};
+
+let viewDay=new Date(); viewDay.setHours(0,0,0,0);
+let calMonth=new Date(); calMonth.setDate(1); calMonth.setHours(0,0,0,0);
+let selectedCalDay=null;
+let editingId=null;
+
+function toKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function loadData(){try{return JSON.parse(localStorage.getItem('tagesplaner_v1')||'[]');}catch(e){return[];}}
+function saveData(d){localStorage.setItem('tagesplaner_v1',JSON.stringify(d));}
+function fmtDateLong(d){return DAYS[d.getDay()]+', '+d.getDate()+'. '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();}
+
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach((b,i)=>{
+    b.classList.toggle('active',['heute','woche','monat','neu','ai'][i]===name);
+  });
+  document.getElementById('view-'+name).classList.add('active');
+  if(name==='heute')renderHeute();
+  if(name==='woche')renderWoche();
+  if(name==='monat')renderMonat();
+  if(name==='neu'&&!editingId)resetForm();
+}
+
+function changeDay(d){viewDay.setDate(viewDay.getDate()+d);renderHeute();}
+function goToday(){viewDay=new Date();viewDay.setHours(0,0,0,0);renderHeute();}
+function changeMonth(d){calMonth.setMonth(calMonth.getMonth()+d);renderMonat();}
+
+function getItemsForDay(data,dateKey){
+  const[y,m,day]=dateKey.split('-').map(Number);
+  return data.filter(item=>{
+    if(item.type==='geburtstag'){const p=item.date.split('-').map(Number);return p[1]===m&&p[2]===day;}
+    return item.date===dateKey;
+  });
+}
+
+function itemHTML(item,canCheck){
+  const done=item.done?'done':'';
+  const checkContent=item.done?'<i class="ti ti-check"></i>':'';
+  let meta='';
+  if(item.type==='geburtstag')meta=`<div class="item-meta m-geburtstag"><i class="ti ti-cake"></i> Geburtstag</div>`;
+  else if(item.type==='termin'&&item.time)meta=`<div class="item-meta m-termin"><i class="ti ti-clock"></i> ${item.time} Uhr</div>`;
+  else if(item.type==='todo')meta=`<div class="item-meta m-todo"><i class="ti ti-checkbox"></i> Todo</div>`;
+  const chk=canCheck
+    ?`<div class="check" onclick="toggleDone('${item.id}')">${checkContent}</div>`
+    :`<div class="check" style="border-style:dashed;cursor:default"><i class="ti ti-cake" style="font-size:13px;color:var(--gb)"></i></div>`;
+  return`<div class="item-card t-${item.type} ${done}">
+    ${chk}
+    <div style="flex:1;min-width:0">
+      <div class="item-text">${item.text}</div>
+      ${meta}
+    </div>
+    <div class="item-actions">
+      <span class="icon-btn icon-edit" onclick="startEdit('${item.id}')"><i class="ti ti-pencil"></i></span>
+      <span class="icon-btn icon-del" onclick="deleteItem('${item.id}')"><i class="ti ti-trash"></i></span>
+    </div>
+  </div>`;
+}
+
+function renderHeute(){
+  const key=toKey(viewDay);
+  const isToday=key===toKey(new Date());
+  document.getElementById('heute-label').innerHTML=(isToday?'<span style="color:var(--accent)">Heute</span><br>':'')+fmtDateLong(viewDay);
+  const data=loadData();
+  const items=getItemsForDay(data,key);
+  const gbs=items.filter(i=>i.type==='geburtstag');
+  const termins=items.filter(i=>i.type==='termin').sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const todos=items.filter(i=>i.type==='todo');
+
+  document.getElementById('summary').innerHTML=`
+    <div class="summary-card s-termin"><div class="summary-num">${termins.length}</div><div class="summary-label">Termine</div></div>
+    <div class="summary-card s-todo"><div class="summary-num">${todos.length}</div><div class="summary-label">Todos</div></div>
+    <div class="summary-card s-gb"><div class="summary-num">${gbs.length}</div><div class="summary-label">Geburtstage</div></div>`;
+
+  let html='';
+  if(gbs.length){html+='<div class="section-title"><i class="ti ti-cake"></i> Geburtstage</div>';gbs.forEach(i=>html+=itemHTML(i,false));}
+  if(termins.length){html+='<div class="section-title"><i class="ti ti-clock-hour-4"></i> Termine</div>';termins.forEach(i=>html+=itemHTML(i,true));}
+  if(todos.length){html+='<div class="section-title"><i class="ti ti-checkbox"></i> Todos</div>';todos.forEach(i=>html+=itemHTML(i,true));}
+  if(!items.length)html='<div class="empty">Keine Einträge für diesen Tag.</div>';
+  document.getElementById('heute-content').innerHTML=html;
+}
+
+function renderWoche(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const data=loadData();
+  let html='';
+  for(let i=0;i<7;i++){
+    const d=new Date(today);d.setDate(d.getDate()+i);
+    const key=toKey(d);
+    const items=getItemsForDay(data,key);
+    const label=(i===0?'Heute – ':'')+DAYS[d.getDay()]+', '+d.getDate()+'. '+MONTHS_LONG[d.getMonth()];
+    html+=`<div class="week-day"><div class="week-day-header ${i===0?'today-h':''}"><span>${label}</span><span class="week-count">${items.length?items.length+' Eintr.':'frei'}</span></div>`;
+    if(!items.length){html+='<div class="empty">Keine Einträge</div>';}
+    else{items.forEach(item=>html+=itemHTML(item,item.type!=='geburtstag'));}
+    html+='</div>';
+  }
+  document.getElementById('woche-content').innerHTML=html;
+}
+
+function dotHTML(items){
+  if(!items.length)return'';
+  const types=[...new Set(items.map(i=>i.type))];
+  return'<div class="dots">'+types.map(t=>`<div class="dot dot-${t}"></div>`).join('')+'</div>';
+}
+
+function renderMonat(){
+  const data=loadData();
+  const y=calMonth.getFullYear(),m=calMonth.getMonth();
+  document.getElementById('month-label').textContent=MONTHS_LONG[m]+' '+y;
+  const firstDay=new Date(y,m,1),lastDay=new Date(y,m+1,0);
+  const todayKey=toKey(new Date());
+  let startDow=(firstDay.getDay()+6)%7;
+  let html='';
+  DAYS_SHORT.forEach(d=>html+=`<div class="cal-header">${d}</div>`);
+  for(let i=0;i<startDow;i++){
+    const pd=new Date(y,m,1-startDow+i),key=toKey(pd);
+    html+=`<div class="cal-day other-month" onclick="selectCalDay('${key}')">${pd.getDate()}${dotHTML(getItemsForDay(data,key))}</div>`;
+  }
+  for(let d=1;d<=lastDay.getDate();d++){
+    const date=new Date(y,m,d),key=toKey(date);
+    const items=getItemsForDay(data,key);
+    let cls='cal-day';
+    if(items.length)cls+=' has-items';
+    if(key===todayKey)cls+=' is-today';
+    if(key===selectedCalDay)cls+=' selected';
+    html+=`<div class="${cls}" onclick="selectCalDay('${key}')">${d}${dotHTML(items)}</div>`;
+  }
+  const total=startDow+lastDay.getDate(),rem=(7-total%7)%7;
+  for(let i=1;i<=rem;i++){
+    const nd=new Date(y,m+1,i),key=toKey(nd);
+    html+=`<div class="cal-day other-month" onclick="selectCalDay('${key}')">${i}${dotHTML(getItemsForDay(data,key))}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+  if(selectedCalDay)renderMonatDetail(selectedCalDay,data);
+  else document.getElementById('month-detail').innerHTML='<div class="empty">Tag antippen für Details.</div>';
+}
+
+function selectCalDay(key){selectedCalDay=key;renderMonat();}
+
+function renderMonatDetail(key,data){
+  const items=getItemsForDay(data,key);
+  const p=key.split('-').map(Number);
+  const date=new Date(p[0],p[1]-1,p[2]);
+  let html=`<div class="section-title"><i class="ti ti-calendar-event"></i> ${DAYS[date.getDay()]}, ${p[2]}. ${MONTHS_LONG[p[1]-1]}</div>`;
+  if(!items.length){html+='<div class="empty">Keine Einträge.</div>';}
+  else{items.forEach(i=>html+=itemHTML(i,i.type!=='geburtstag'));}
+  document.getElementById('month-detail').innerHTML=html;
+}
+
+function refreshActive(){
+  const active=[...document.querySelectorAll('.nav button')].findIndex(b=>b.classList.contains('active'));
+  if(active===0)renderHeute();
+  if(active===1)renderWoche();
+  if(active===2)renderMonat();
+}
+
+function toggleDone(id){
+  const data=loadData();
+  const item=data.find(i=>i.id===id);
+  if(item){item.done=!item.done;saveData(data);}
+  refreshActive();
+}
+
+function deleteItem(id){
+  if(!confirm('Eintrag wirklich löschen?'))return;
+  saveData(loadData().filter(i=>i.id!==id));
+  refreshActive();
+}
+
+function startEdit(id){
+  const data=loadData();
+  const item=data.find(i=>i.id===id);
+  if(!item)return;
+  editingId=id;
+  showView('neu');
+  document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('active',i===3));
+  document.getElementById('edit-banner-wrap').innerHTML='<div class="edit-banner"><i class="ti ti-pencil"></i> Bearbeiten-Modus</div>';
+  document.getElementById('cancel-edit-btn').style.display='block';
+  document.getElementById('form-todo-wrap').style.display='none';
+  document.getElementById('form-gb-wrap').style.display='none';
+  if(item.type==='termin'){
+    document.getElementById('form-termin-title').innerHTML='<i class="ti ti-clock-hour-4"></i> Termin bearbeiten';
+    document.getElementById('new-termin-text').value=item.text;
+    document.getElementById('new-termin-date').value=item.date;
+    document.getElementById('new-termin-time').value=item.time||'';
+    document.getElementById('form-termin').style.display='block';
+  }else if(item.type==='todo'){
+    document.getElementById('form-termin').style.display='none';
+    document.getElementById('form-todo-wrap').style.display='block';
+    document.querySelector('#form-todo-wrap .form-card-title').innerHTML='<i class="ti ti-checkbox"></i> Todo bearbeiten';
+    document.getElementById('new-todo-text').value=item.text;
+    document.getElementById('new-todo-date').value=item.date;
+  }else{
+    document.getElementById('form-termin').style.display='none';
+    document.getElementById('form-gb-wrap').style.display='block';
+    document.querySelector('#form-gb-wrap .form-card-title').innerHTML='<i class="ti ti-cake"></i> Geburtstag bearbeiten';
+    document.getElementById('new-gb-name').value=item.text;
+    document.getElementById('new-gb-date').value=item.date;
+  }
+}
+
+function cancelEdit(){editingId=null;resetForm();}
+
+function resetForm(){
+  editingId=null;
+  document.getElementById('edit-banner-wrap').innerHTML='';
+  document.getElementById('cancel-edit-btn').style.display='none';
+  document.getElementById('form-termin').style.display='block';
+  document.getElementById('form-termin-title').innerHTML='<i class="ti ti-clock-hour-4"></i> Termin';
+  document.getElementById('form-todo-wrap').style.display='block';
+  document.getElementById('form-gb-wrap').style.display='block';
+  document.querySelector('#form-todo-wrap .form-card-title').innerHTML='<i class="ti ti-checkbox"></i> Todo';
+  document.querySelector('#form-gb-wrap .form-card-title').innerHTML='<i class="ti ti-cake"></i> Geburtstag';
+  document.getElementById('new-termin-text').value='';
+  document.getElementById('new-termin-time').value='';
+  document.getElementById('new-todo-text').value='';
+  document.getElementById('new-gb-name').value='';
+  const tk=toKey(new Date());
+  document.getElementById('new-termin-date').value=tk;
+  document.getElementById('new-todo-date').value=tk;
+}
+
+function saveItem(type){
+  let text,date,time='';
+  if(type==='termin'){
+    text=document.getElementById('new-termin-text').value.trim();
+    date=document.getElementById('new-termin-date').value;
+    time=document.getElementById('new-termin-time').value;
+    if(!text||!date){alert('Bitte Bezeichnung und Datum eingeben.');return;}
+  }else if(type==='todo'){
+    text=document.getElementById('new-todo-text').value.trim();
+    date=document.getElementById('new-todo-date').value;
+    if(!text||!date){alert('Bitte Aufgabe und Datum eingeben.');return;}
+  }else{
+    text=document.getElementById('new-gb-name').value.trim();
+    date=document.getElementById('new-gb-date').value;
+    if(!text||!date){alert('Bitte Name und Datum eingeben.');return;}
+  }
+  const data=loadData();
+  if(editingId){
+    const item=data.find(i=>i.id===editingId);
+    if(item){item.text=text;item.date=date;item.time=time;}
+    saveData(data);
+    resetForm();
+    alert('Aktualisiert!');
+    showView('heute');
+  }else{
+    data.push({id:Date.now().toString(),type,text,date,time,done:false});
+    saveData(data);
+    resetForm();
+    alert('Gespeichert!');
+  }
+}
+
+async function askAI(mode){
+  const data=loadData();
+  const todayKey=toKey(new Date());
+  const todayItems=getItemsForDay(data,todayKey);
+  const next7=[];
+  for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);next7.push({date:toKey(d),items:getItemsForDay(data,toKey(d))});}
+  let prompt='';
+  const todayStr=fmtDateLong(new Date());
+  if(mode==='briefing'){
+    prompt=`Du bist ein persönlicher Assistent. Heute ist ${todayStr}.\n\nHeutige Einträge:\n${todayItems.map(i=>`- [${i.type}] ${i.text}${i.time?' um '+i.time+' Uhr':''}${i.done?' (erledigt)':''}`).join('\n')||'Keine Einträge heute.'}\n\nGib ein knappes, freundliches Tagesbriefing auf Deutsch. Max. 5 Sätze.`;
+  }else if(mode==='prio'){
+    const todos=todayItems.filter(i=>i.type==='todo'&&!i.done);
+    prompt=`Du bist ein persönlicher Assistent. Offene Todos heute:\n${todos.map(i=>`- ${i.text}`).join('\n')||'Keine offenen Todos.'}\n\nSchlage eine sinnvolle Reihenfolge vor und erkläre kurz warum. Auf Deutsch, max. 4 Sätze.`;
+  }else{
+    prompt=`Du bist ein persönlicher Assistent. Wochenvorschau:\n${next7.map(d=>`${d.date}: ${d.items.map(i=>i.text).join(', ')||'frei'}`).join('\n')}\n\nFasse kurz zusammen was diese Woche wichtig ist. Auf Deutsch, max. 5 Sätze.`;
+  }
+  const btnId=mode==='briefing'?'btn-briefing':mode==='prio'?'btn-prio':'btn-woche';
+  document.getElementById(btnId).classList.add('loading');
+  document.getElementById('ai-output').textContent='Wird geladen...';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const json=await res.json();
+    document.getElementById('ai-output').textContent=json.content?.map(c=>c.text||'').join('')||'Keine Antwort erhalten.';
+  }catch(e){
+    document.getElementById('ai-output').textContent='Fehler beim Laden. Bitte nochmal versuchen.';
+  }
+  document.getElementById(btnId).classList.remove('loading');
+}
+
+renderHeute();
+resetForm();
+</script>
+</body>
+</html>
